@@ -23,7 +23,7 @@ import { TypeOrmUpcomingAccessRepository } from './typeorm-upcoming-access.repos
       provide: UPCOMING_SOURCE,
       inject: [configuration.KEY],
       useFactory: (config: RuntimeConfiguration) =>
-        new AirtableUpcomingSource(config.upcomingShipments.token),
+        new AirtableUpcomingSource(config.airtable.token),
     },
     {
       provide: UPCOMING_ACCESS,
