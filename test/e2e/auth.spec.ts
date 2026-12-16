@@ -147,6 +147,35 @@ describe('employee HTTP authentication', () => {
       .send({ email: staff.body.email, password: 'chosen staff password' })
       .expect(200);
     const cookie = cookies(staffLogin);
+    await http()
+      .get('/api/v1/admin/sample-labels/samples/15483')
+      .set('Cookie', cookie)
+      .expect(403);
+    await http()
+      .post('/api/v1/admin/sample-labels/pdf')
+      .set('Origin', origin)
+      .set('Cookie', cookie)
+      .send({})
+      .expect(403);
+    await http()
+      .post('/api/v1/admin/sample-labels/pdf')
+      .set('Origin', origin)
+      .set('Cookie', adminCookie)
+      .send({
+        batch: [
+          {
+            sampleNumber: '15483',
+            ingredientId: 'ginger',
+            ingredient: 'Organic Ginger',
+            quantity: 1,
+          },
+        ],
+        layout: [{ page: 0, slot: 4 }],
+        sheetCount: 1,
+      })
+      .expect('Content-Type', /application\/pdf/)
+      .expect(200);
+
     const carriers = await http()
       .get('/api/v1/carriers')
       .set('Cookie', cookie)

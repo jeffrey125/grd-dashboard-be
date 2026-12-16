@@ -918,3 +918,10 @@ unconfigured accounts 403, provider failures 503. The browser refetches this rou
 on Preview/Download, then loads the HTTPS Airtable attachment directly. Links are
 temporary bearer links; file bytes are not persisted or proxied by the backend.
 PDF/image preview support depends on the browser; Download remains available.
+
+## Admin sample labels
+
+Both endpoints require an unrestricted Admin session. Sample Labels keeps the editable batch in browser memory.
+
+- `GET /api/v1/admin/sample-labels/samples/:number` reads an exact positive GRD sample number. It returns `{sampleNumber, ingredients: [{id, name}]}`. An unknown sample returns 404. Duplicate sample numbers or invalid linked ingredients return 409.
+- `POST /api/v1/admin/sample-labels/pdf` accepts `{batch, layout, sheetCount}`. Each batch entry contains `sampleNumber`, `ingredientId`, printed `ingredient`, and positive integer `quantity`. Layout is a starting slot (1–10) or an array of one `{page,slot}` per copy in batch order. Pages are zero-based. Sheet count includes intentional blank pages. Invalid placement or unprintable text returns 400. Success returns an inline US Letter PDF for Avery 5163.
