@@ -18,7 +18,7 @@ describe('NestLoggerAdapter', () => {
   });
   const productionConfiguration: RuntimeConfiguration = {
     environment: 'production',
-    upcomingShipments: { token: undefined },
+    airtable: { token: undefined },
     quoteComparisonEnabled: true,
     quoteDemo: false,
     quoteScenarios: { amazon: 'success', unishippers: 'success' },
