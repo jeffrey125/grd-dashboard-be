@@ -21,6 +21,10 @@ Docker Engine with Compose v2+ for containers and Testcontainers. Tests use
 PostgreSQL 18.3; the managed server's exact version must be verified before rollout.
 TLS integration fixtures also require the `openssl` executable.
 
+CI pulls this public image through Docker Hub after logging in with the read-only
+`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets. Never commit or
+print either value.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install --with-deps chromium
@@ -186,8 +190,9 @@ measured results rather than treating any percentage as proof of correctness.
 ## Production status
 
 Hosting is not selected. Caddy, production Compose, App Platform specifications,
-deployment and new CI/CD workflows are deferred. The existing CI workflow is
-unchanged. Intended origins remain `api.globalresourcesdirect.com` (BE) and
+deployment and new CI/CD workflows are deferred. The established CI workflow
+remains in place and authenticates Docker Hub before disposable PostgreSQL pulls.
+Intended origins remain `api.globalresourcesdirect.com` (BE) and
 `dashboard.globalresourcesdirect.com` (FE), with DigitalOcean managed PostgreSQL.
 
 One API and one worker are required for v1; memory-only auth throttles and provider
