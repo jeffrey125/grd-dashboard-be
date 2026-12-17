@@ -11,7 +11,9 @@ Local release verification and portable packaging are in scope. Production
 deployment is **not approved or declared ready** by this report. DigitalOcean
 managed PostgreSQL is selected; hosting is undecided. Caddy, production Compose,
 App Platform configuration, deployment and new CI/CD workflows are explicitly
-deferred. The pre-existing CI workflow remains unchanged.
+deferred. The established CI workflow remains in place; its Docker-using jobs
+authenticate to Docker Hub with read-only repository secrets before pulling the
+disposable PostgreSQL image.
 
 Read the [implementation summary](implementation-summary/V1-018-implementation-summary.md)
 for final commands/results. Baseline is `af76161793ca463d2de26d23a07adda1f8bcc4e3`;
