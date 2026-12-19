@@ -118,7 +118,8 @@ Values injected by the host take precedence over dotenv configuration.
 | `AUTH_SECRET`, `AUTH_BASE_URL`, `AUTH_TRUSTED_ORIGINS`            | API/CLI only: random secret ≥32 characters, API origin, comma-separated exact frontend origins. HTTPS required in production.                       |
 | `AUTH_TRUST_PROXY`                                                | `false` (default), `loopback` (trusted local proxy), or `digitalocean` (App Platform login IP header); see the auth API guide.                      |
 | `UPS_ENVIRONMENT`, `UPS_CLIENT_ID`, `UPS_CLIENT_SECRET`           | Worker, enabled UPS only. CIE default; production must be explicit.                                                                                 |
-| `ECHOSHIP_URL`, `ECHOSHIP_USERNAME`, `ECHOSHIP_PASSWORD`          | Worker, enabled EchoShip only. Use `https://echoship.com/login`.                                                                                    |
+| `ECHOSYNC_USERNAME`, `ECHOSYNC_API_KEY`                           | Worker, EchoShip API mode only. Use the Echo-issued ENumber and Shipper API key.                                                                    |
+| `ECHOSHIP_URL`, `ECHOSHIP_USERNAME`, `ECHOSHIP_PASSWORD`          | Worker, enabled EchoShip in request or browser mode. Use `https://echoship.com/login`.                                                              |
 | `FFE_URL`, `FFE_USERNAME`, `FFE_PASSWORD`                         | Worker, enabled FFE only. Use `https://www.ffeinc.com/Customer/ShipmentTracking`.                                                                   |
 | `ECHOSHIP_BROWSER_EXECUTABLE_PATH`, `FFE_BROWSER_EXECUTABLE_PATH` | Optional system Chromium overrides; normally omit and use the matching installed Playwright browser.                                                |
 | `NTFY_URL`                                                        | Worker only, optional HTTP(S) topic without URL credentials/query/fragment. Use HTTPS for real alerts; blank disables publishing.                   |
@@ -156,6 +157,13 @@ node node_modules/typeorm/cli.js migration:run -d dist/infrastructure/database/d
 node dist/auth-cli.js bootstrap
 node dist/auth-cli.js recover
 ```
+
+EchoShip API mode requires migration `1797724800000-EchoSyncApiMode` and compatible
+API, worker and frontend builds. Configure both EchoSync secrets on the worker
+before selecting **Admin → Carriers → EchoShip → Edit carrier → Fetch mode → API**.
+The migration preserves the current mode and enabled state. Switching modes does
+not re-enable a disabled carrier. The production deployment configuration needs
+separate secret provisioning. See [tracking behavior](docs/v1/tracking-behavior.md#echoship).
 
 Run migrations once before API/worker rollout, never simultaneously in each
 replica. The image contains production dependencies, matching Chromium and built

@@ -415,6 +415,7 @@ describe('Durable quote execution', () => {
     );
     await db.source.query("UPDATE quote_requests SET status='saved'");
 
+    await db.source.undoLastMigration(); // EchoSync API mode.
     await db.source.undoLastMigration(); // Upcoming shipment access.
     await db.source.undoLastMigration(); // Shipment order details.
     await db.source.undoLastMigration(); // Shipment business fields.

@@ -59,7 +59,7 @@ function date(value: string | null | undefined): string | null {
   return z.iso.date().parse(value.slice(0, 10));
 }
 
-const normalize = (value: string | null | undefined) =>
+export const normalize = (value: string | null | undefined) =>
   value?.replace(/\s+/g, ' ').trim() || null;
 const eventSchema = z.object({
   id,
@@ -70,7 +70,7 @@ const eventSchema = z.object({
 });
 // Naive event timestamps have one common source clock. Anchor ordering to UTC
 // only to avoid host-timezone-dependent sorting; do not persist them as UTC instants.
-const eventOrder = (value: string) =>
+export const eventOrder = (value: string) =>
   Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}Z`);
 
 export function mapEchoShip(

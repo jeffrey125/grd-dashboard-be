@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const fetchModeSchema = z.enum(['request', 'browser']);
+export const fetchModeSchema = z.enum(['request', 'browser', 'api']);
 
 export type FetchMode = z.infer<typeof fetchModeSchema>;
 
@@ -8,7 +8,7 @@ export type FetchMode = z.infer<typeof fetchModeSchema>;
 export function supportsFetchMode(code: string, mode: FetchMode): boolean {
   return (
     code === 'echoship' ||
-    code === 'ffe' ||
+    (code === 'ffe' && mode !== 'api') ||
     (code === 'ups' && mode === 'request')
   );
 }

@@ -8,7 +8,7 @@ flowchart LR
     API --> DB[(PostgreSQL)]
     Worker[Worker process\nworker.ts] --> DB
     Worker --> UPS[UPS API]
-    Worker --> Echo[EchoShip request or browser]
+    Worker --> Echo[EchoShip API, request or browser]
     Worker --> FFE[FFE request or browser JSON]
     Worker --> Ntfy[ntfy]
 ```
@@ -57,7 +57,7 @@ minute; ticks during an active round do not start another round. No worker HTTP
 listener or Start/Stop endpoint is added. `TrackingSchedulerService.status()`
 exposes safe state/reason codes internally, and failures produce structured logs.
 
-V1-013 registers UPS, V1-014 registers both EchoShip modes, and V1-015 registers
+V1-013 registers UPS, V1-014 registers EchoShip API and portal modes, and V1-015 registers
 both FFE modes in the worker. An enabled Carrier without valid configuration
 prevents worker startup, even without Shipments. Supply credentials for every
 enabled Carrier or disable it through the Carrier configuration API. Tests mock Carrier I/O; production
@@ -65,8 +65,9 @@ never returns synthetic tracking results.
 EchoShip and FFE read their mode from the Carrier database row at run start and record it
 on the run. Browser mode additionally requires Chromium and its OS libraries;
 install using `pnpm exec playwright install --with-deps chromium`. Request mode
-does not launch a browser or require an installed browser binary. Each EchoShip/FFE
-run creates fresh isolated authentication state; no cookies persist to disk.
+does not launch a browser or require an installed browser binary. Request mode
+reuses validated in-memory cookies. EchoShip API mode uses EchoSync credentials
+on each HTTPS call. Browser sessions are isolated per run.
 FFE uses per-reference one-year JSON searches in either mode, with common mapping,
 no XML, no re-login, and no automatic fallback. Chromium request-stage interception
 enforces the credential origin and physical deadlines across redirect hops.

@@ -110,7 +110,8 @@ against `request`/`browser`. Existing UPS and EchoShip use request. V1-014 initi
 set FFE to browser; V1-015's `FfeRequestMode1792022400000` migration changes it to
 request (down restores browser), without editing historical runs. The Carrier API
 exposes `fetchMode` and rejects unsupported choices
-(UPS request only, EchoShip and FFE either). This is the sole mode source;
+(UPS request only, FFE request or browser, EchoShip also supports API).
+This is the sole mode source;
 credentials/endpoints remain environment configuration.
 
 The same migration adds nullable `tracking_runs.fetch_mode varchar(10)` with the
@@ -119,6 +120,12 @@ the selected Carrier mode under a shared Carrier lock in the start transaction;
 later Carrier edits cannot change that run's mode. No new foreign key or event
 timestamp column is introduced. Rollback drops these two configuration/evidence
 columns and their checks; it therefore discards recorded mode history.
+
+`EchoSyncApiMode1797724800000` widens the two checks to allow a distinct `api`
+selection on EchoShip and capture that value on tracking runs. This preserves
+the meaning of `request` as portal automation. No defaults, credentials, settings,
+or existing runs change. Reverting restores the prior checks and fails atomically
+if an API selection or API run remains, preserving the evidence.
 
 - V1-007 exposes reads and configuration updates only. Administrators use
   `is_active` to disable/enable; no Carrier deletion or restoration API is exposed.

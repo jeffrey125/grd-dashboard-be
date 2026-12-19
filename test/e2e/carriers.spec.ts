@@ -1,3 +1,4 @@
+import { EchoSyncApiMode1797724800000 } from '@infrastructure/database/migrations/1797724800000-EchoSyncApiMode.js';
 import { SalesRepEmails1793577600000 } from '@infrastructure/database/migrations/1793577600000-SalesRepEmails.js';
 import { ManualOtherCarrier1793491200000 } from '@infrastructure/database/migrations/1793491200000-ManualOtherCarrier.js';
 import { MonitoringSafeguards1793318400000 } from '@infrastructure/database/migrations/1793318400000-MonitoringSafeguards.js';
@@ -67,6 +68,7 @@ describe('Carrier HTTP API with PostgreSQL', () => {
         TrackingAttemptEntity,
       ],
       migrations: [
+        EchoSyncApiMode1797724800000,
         InitialSchema1791849600000,
         CarrierFetchMode1791936000000,
         FfeRequestMode1792022400000,
@@ -333,6 +335,21 @@ describe('Carrier HTTP API with PostgreSQL', () => {
       .expect(200);
 
     expect(updated.body.fetchMode).toBe('browser');
+
+    const api = await http()
+      .patch(`/api/v1/carriers/${echo.externalId}`)
+      .send({ fetchMode: 'api' })
+      .expect(200);
+
+    expect(api.body.fetchMode).toBe('api');
+
+    for (const row of body.filter(
+      (item: { code: string }) => item.code !== 'echoship',
+    ))
+      await http()
+        .patch(`/api/v1/carriers/${row.externalId}`)
+        .send({ fetchMode: 'api' })
+        .expect(400);
 
     await http()
       .patch(`/api/v1/carriers/${upsId}`)

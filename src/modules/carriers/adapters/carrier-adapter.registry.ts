@@ -69,7 +69,7 @@ export class CarrierAdapterRegistry {
       )
         throw new Error('Invalid minimum interval');
 
-      adapter.validateConfiguration();
+      adapter.validateConfiguration(fetchMode);
     } catch (error) {
       // Never retain provider errors, configuration values or their causes.
       throw new AdapterConfigurationError(

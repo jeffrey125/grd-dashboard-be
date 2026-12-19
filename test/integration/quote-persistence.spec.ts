@@ -20,6 +20,7 @@ describe('Quote persistence contract', () => {
     await db?.close();
   });
   it('migrates down/up and maps all eight tables with only NO ACTION foreign keys', async () => {
+    await db.source.undoLastMigration(); // EchoSync API mode.
     await db.source.undoLastMigration(); // Upcoming shipment access.
     await db.source.undoLastMigration(); // Shipment order details.
     await db.source.undoLastMigration(); // Shipment business fields.

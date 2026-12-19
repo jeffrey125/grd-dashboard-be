@@ -1,3 +1,4 @@
+import { EchoSyncApiMode1797724800000 } from '@infrastructure/database/migrations/1797724800000-EchoSyncApiMode.js';
 import { UpcomingShipmentAccess1794873600000 } from '@infrastructure/database/migrations/1794873600000-UpcomingShipmentAccess.js';
 import { UpcomingAccessEntity } from '@modules/upcoming-shipments/upcoming-access.entity.js';
 import { ShipmentOrderDetails1793750400000 } from '@infrastructure/database/migrations/1793750400000-ShipmentOrderDetails.js';
@@ -103,6 +104,7 @@ describe('production migrations and repository foundation', () => {
         TrackingAttemptEntity,
       ],
       migrations: [
+        EchoSyncApiMode1797724800000,
         UpcomingShipmentAccess1794873600000,
         InitialSchema1791849600000,
         CarrierFetchMode1791936000000,
@@ -401,6 +403,7 @@ describe('production migrations and repository foundation', () => {
       }),
     );
 
+    await source.undoLastMigration(); // EchoSync API mode.
     await source.undoLastMigration(); // Upcoming shipment access.
     await source.undoLastMigration(); // Shipment order details.
     await source.undoLastMigration(); // Shipment business fields.

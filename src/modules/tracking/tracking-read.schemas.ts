@@ -1,3 +1,4 @@
+import { fetchModeSchema } from '@modules/carriers/carrier-fetch-mode.js';
 import { z } from 'zod';
 import {
   normalizedTrackingStateSchema,
@@ -22,7 +23,7 @@ export const latestLookupRecordSchema = z.strictObject({
 export const trackingRunRecordSchema = z.strictObject({
   externalId: z.uuidv4(),
   trigger: trackingRunTriggerSchema,
-  fetchMode: z.enum(['request', 'browser']).nullable(),
+  fetchMode: fetchModeSchema.nullable(),
   status: z.enum([
     'queued',
     'running',

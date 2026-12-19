@@ -350,7 +350,8 @@ Admin `PATCH /api/v1/carriers/:externalId` accepts a nonempty subset of the muta
 fields. Name: trimmed 1–100 characters. Threshold: integer 2–32767; interval:
 integer 1–32767 minutes; RPM: integer 1–32767 or null. Omitted fields retain their
 values; explicit null clears RPM only. Fetch mode is `request` for UPS, `request`
-or `browser` for EchoShip/FFE. Request is the current seed default for all three.
+or `browser` for FFE, and `request`, `browser` or `api` for EchoShip. Only EchoShip
+offers EchoSync via `api`. Request remains the seed default for all three.
 No Carrier creation, deletion or restoration route exists.
 
 Polling is not exact wall-clock scheduling: one worker scans each minute and
@@ -369,7 +370,7 @@ The response can already be terminal if it races worker completion.
 type TrackingRun = {
   externalId: string;
   trigger: 'scheduled' | 'manual';
-  fetchMode: 'request' | 'browser' | null;
+  fetchMode: 'request' | 'browser' | 'api' | null;
   status:
     | 'queued'
     | 'running'

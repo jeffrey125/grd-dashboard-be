@@ -25,6 +25,11 @@ session counter. It does not resume individually paused Shipments.
 
 ## Session lifecycle
 
+EchoShip API mode authenticates each EchoSync request independently. Opening
+a client performs no I/O. A complete lookup confirms health. An HTTP 401 or 403
+stops further reads and counts once against the Carrier, while other failed
+lookups count against the Shipment. Portal cookies are discarded before API use.
+
 EchoShip and FFE request sessions retain their provider-owned cookie jars in worker
 memory across runs. Every run validates authentication using the provider's existing
 authenticated read: EchoShip load summaries, or FFE tracking-page verification.
