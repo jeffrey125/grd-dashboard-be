@@ -76,6 +76,16 @@ null; sibling records and all unlisted fields are discarded.
 
 ### EchoShip allowlist example
 
+EchoSync API mode uses the same minimal load and selected-event structure below.
+`load.status`, `pickupDate`, `deliveryDate` and `deliveryByDate` come from
+`ShipmentStatus`, `PickUpDate`, `DeliveryDate` and the chosen `EstimatedDeliveryDate`.
+`deliveryAppointmentStart` is null. A selected activity contributes the verified
+shipment ID, `typeName`, `notes` and one raw `timeStamp` from `TimeStamp`.
+When the latest activity is absent or ambiguous, `trackingEvent` is null.
+The status always comes from `ShipmentStatus` in API mode.
+No portal creation or modification time is synthesized. Omit locations, account
+information, documents, error bodies and all other activities.
+
 V1-014 stores this projection for successful request-mode lookups. Only the
 selected event (modified date descending, then created date descending) is retained,
 never the complete history or list. Missing

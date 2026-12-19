@@ -1,8 +1,10 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { AxiosAdapter } from 'axios';
+import type { FetchMode } from '@modules/carriers/carrier-fetch-mode.js';
 import { carrierReferencePolicy } from '@modules/carriers/carrier-reference-policy.js';
 import type { CarrierAdapter, TrackingSession } from '../carrier-adapter.js';
 import { EchoShipConfiguration } from './echoship.config.js';
+import { EchoSyncApi } from './echosync.api.js';
 import { EchoShipRequest } from './echoship.request.js';
 import { EchoShipLimiter } from './echoship.limiter.js';
 import {
@@ -43,8 +45,9 @@ export class EchoShipAdapter implements CarrierAdapter, OnModuleDestroy {
     private readonly launchBrowser: EchoShipBrowserLauncher = launchEchoShipBrowser,
   ) {}
 
-  validateConfiguration() {
-    this.configuration.read();
+  validateConfiguration(fetchMode?: FetchMode) {
+    if (fetchMode === 'api') this.configuration.readApi();
+    else this.configuration.read();
   }
 
   async openSession(
@@ -59,34 +62,42 @@ export class EchoShipAdapter implements CarrierAdapter, OnModuleDestroy {
     )
       throw new EchoShipFailure('ECHOSHIP_CONFIGURATION_INVALID', false);
 
-    const settings = this.configuration.read();
+    const validReference =
+      options.fetchMode === 'api' ? /^\d{8}$/ : /^\d{1,20}$/;
+    let client: EchoShipRequest | EchoShipBrowser | EchoSyncApi;
 
-    if (!['request', 'browser'].includes(options.fetchMode ?? ''))
-      throw new EchoShipFailure('ECHOSHIP_MODE_INVALID', false);
-
-    const key = JSON.stringify([
-      settings,
-      options.rateLimitPerMinute,
-      options.sessionGeneration ?? 0,
-    ]);
-    let portal: EchoShipRequest | EchoShipBrowser;
-
-    if (options.fetchMode === 'browser') {
+    if (options.fetchMode === 'api') {
       await this.invalidateSession();
-      portal = new EchoShipBrowser(
-        settings,
+      client = new EchoSyncApi(
+        this.configuration.readApi(),
+        this.transport,
+        this.limiter,
+        options.rateLimitPerMinute,
+        options.signal,
+      );
+    } else if (options.fetchMode === 'browser') {
+      await this.invalidateSession();
+      client = new EchoShipBrowser(
+        this.configuration.read(),
         this.launchBrowser,
         this.limiter,
         options.rateLimitPerMinute,
         options.signal,
       );
       try {
-        await portal.login(options.signal);
+        await client.login(options.signal);
       } catch (error) {
-        await portal.close();
+        await client.close();
         throw echoShipFailure(error);
       }
-    } else {
+    } else if (options.fetchMode === 'request') {
+      const settings = this.configuration.read();
+      const key = JSON.stringify([
+        settings,
+        options.rateLimitPerMinute,
+        options.sessionGeneration ?? 0,
+      ]);
+
       if (this.cachedRequest?.key !== key) await this.invalidateSession();
       if (this.cachedRequest) {
         try {
@@ -115,12 +126,15 @@ export class EchoShipAdapter implements CarrierAdapter, OnModuleDestroy {
         }
         this.cachedRequest = { portal: request, key };
       }
-      portal = this.cachedRequest.portal;
+      client = this.cachedRequest.portal;
+    } else {
+      throw new EchoShipFailure('ECHOSHIP_MODE_INVALID', false);
     }
 
     let authenticationFailed = false;
     let closed = false;
     const session: TrackingSession = {
+      healthVerifiedAtOpen: options.fetchMode !== 'api',
       read: async (reference, signal) => {
         signal.throwIfAborted();
 
@@ -132,13 +146,13 @@ export class EchoShipAdapter implements CarrierAdapter, OnModuleDestroy {
             new EchoShipFailure('ECHOSHIP_AUTHENTICATION_FAILED'),
           );
 
-        if (!/^\d{1,20}$/.test(reference))
+        if (!validReference.test(reference))
           return failedResult(
             new EchoShipFailure('ECHOSHIP_INVALID_REFERENCE', false),
           );
 
         try {
-          return await portal.read(reference, signal);
+          return await client.read(reference, signal);
         } catch (error) {
           signal.throwIfAborted();
 
@@ -155,7 +169,7 @@ export class EchoShipAdapter implements CarrierAdapter, OnModuleDestroy {
       close: async () => {
         closed = true;
         try {
-          if (options.fetchMode === 'browser') await portal.close();
+          if (options.fetchMode !== 'request') await client.close();
           else if (authenticationFailed || options.signal.aborted)
             await this.invalidateSession();
         } finally {

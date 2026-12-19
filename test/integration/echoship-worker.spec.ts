@@ -345,4 +345,150 @@ describe('EchoShip outcomes persisted through the real executor', () => {
       await adapter.onModuleDestroy();
     }
   });
+
+  it('records EchoSync API delivery and counts rejected credentials once per run', async () => {
+    const carriers = new TypeOrmCarriersRepository(db.source);
+    const echo = (await carriers.list()).find(
+      (row) => row.code === 'echoship',
+    )!;
+    const carrier = (await carriers.update(echo.externalId, {
+      fetchMode: 'api',
+    }))!;
+    const shipments = new TypeOrmShipmentsRepository(db.source);
+    const created = await shipments.createMany(
+      ['80000011', '80000012', '80000013'].map((trackingReference) => ({
+        carrierExternalId: carrier.externalId,
+        trackingReference,
+        notes: null,
+      })),
+    );
+
+    if (created.kind !== 'created') throw new Error('Fixture creation failed');
+
+    const tracking = new TrackingService(
+      new TypeOrmTrackingRepository(db.source),
+    );
+    const calls: string[] = [];
+    const adapter = new EchoShipAdapter(
+      new EchoShipConfiguration({
+        ECHOSYNC_USERNAME: 'E12345',
+        ECHOSYNC_API_KEY: 'PRIVATE',
+      }),
+      async (config) => {
+        calls.push(config.url!);
+        if (!config.url!.includes('80000011'))
+          throw new AxiosError('PRIVATE', undefined, config, undefined, {
+            config,
+            status: 401,
+            statusText: 'PRIVATE',
+            headers: {},
+            data: {},
+          });
+
+        return {
+          config,
+          status: 200,
+          statusText: 'OK',
+          headers: { 'content-type': 'application/json' },
+          data: config.url!.endsWith('/status')
+            ? {
+                ShipmentId: 80000011,
+                ShipmentStatus: 'DELIVERED',
+                PickUpDate: '12/09/2026 12:15',
+                DeliveryDate: '12/16/2026 11:58',
+              }
+            : {
+                ShipmentId: 80000011,
+                Activities: [
+                  ...[
+                    'SHIPMENT DELIVERED',
+                    'SHIPMENT DELIVERED',
+                    'DELIVERED',
+                  ].map((Type) => ({
+                    Type,
+                    TimeStamp: '2026-12-16T12:11:00.0000000',
+                    Note:
+                      Type === 'DELIVERED'
+                        ? 'Signed at dock'
+                        : 'Duplicate event',
+                  })),
+                  ...Array.from({ length: 39 }, () => ({
+                    Type: 'MOVING',
+                    TimeStamp: '2026-12-15T09:00:00.0000000',
+                  })),
+                ],
+              },
+        };
+      },
+    );
+    const executor = new TrackingExecutorService(
+      tracking,
+      new CarrierAdapterRegistry([adapter]),
+      new SilentLogger(),
+    );
+
+    try {
+      for (const [index, targets] of [
+        created.inserted,
+        created.inserted.slice(1),
+      ].entries()) {
+        const run = await tracking.createRun({
+          carrierExternalId: carrier.externalId,
+          trigger: 'scheduled',
+          shipmentExternalIds: targets.map((row) => row.externalId),
+          requestedById: null,
+        });
+
+        await executor.execute(
+          run.externalId,
+          carrier,
+          new AbortController().signal,
+        );
+
+        expect(await carriers.find(carrier.externalId)).toMatchObject({
+          consecutiveSessionFailures: index + 1,
+          isActive: index === 0,
+        });
+        const [stored] = await db.source.query(
+          'SELECT fetch_mode,session_failure_recorded FROM tracking_runs WHERE external_id=$1',
+          [run.externalId],
+        );
+
+        expect(stored).toEqual({
+          fetch_mode: 'api',
+          session_failure_recorded: true,
+        });
+      }
+
+      expect(calls).toHaveLength(4);
+      expect(calls.some((path) => path.includes('80000013'))).toBe(false);
+
+      const saved = await shipments.find(created.inserted[0]!.externalId);
+
+      expect(saved).toMatchObject({
+        monitoringStatus: 'completed',
+        monitoringReason: 'delivered',
+        nextCheckAt: null,
+        currentTracking: {
+          carrierStatus: 'DELIVERED',
+          carrierStatusDetail: 'Signed at dock',
+          pickedUpOn: '2026-12-09',
+          deliveredOn: '2026-12-16',
+          estimatedDeliveryOn: null,
+        },
+        latestLookup: { outcome: 'found', reasonCode: null },
+        latestRun: { fetchMode: 'api', status: 'partially_succeeded' },
+      });
+      expect(JSON.stringify(saved)).not.toMatch(
+        /sourceData|Duplicate event|PRIVATE/,
+      );
+
+      await carriers.update(echo.externalId, { fetchMode: 'request' });
+      await expect(db.source.undoLastMigration()).rejects.toMatchObject({
+        code: '23514',
+      });
+    } finally {
+      await adapter.onModuleDestroy();
+    }
+  });
 });

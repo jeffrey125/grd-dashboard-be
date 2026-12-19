@@ -5,6 +5,7 @@ export class EchoShipFailure extends Error {
   constructor(
     readonly code: string,
     readonly retryable = true,
+    readonly httpStatus?: number,
   ) {
     super('EchoShip lookup could not be completed.');
     this.name = 'EchoShipFailure';

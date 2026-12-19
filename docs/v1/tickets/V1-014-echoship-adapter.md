@@ -7,6 +7,11 @@ on 2026-10-14, including the three additional production dependencies below.
 Verification and handoff are recorded in
 [`../implementation-summary/V1-014-implementation-summary.md`](../implementation-summary/V1-014-implementation-summary.md).
 
+**EchoSync update.** The original portal requirements below apply to `request`
+and `browser`. The separate `api` mode uses EchoSync Shipper API v2. See the
+[current tracking behavior](../tracking-behavior.md#echoship) and
+[mode migration](../database-schema.md) for the updated contract.
+
 ## Objective
 
 Implement both request-based and browser-based EchoShip monitoring. Request mode

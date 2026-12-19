@@ -51,6 +51,7 @@ it('enforces required normalized email without a fabricated default', async () =
 });
 
 it('rolls back unmatched data and safely retries with a unique full-name account match', async () => {
+  await db.source.undoLastMigration(); // EchoSync API mode.
   await db.source.undoLastMigration(); // Upcoming shipment access.
   await db.source.undoLastMigration(); // Shipment order details.
   await db.source.undoLastMigration(); // Shipment business fields.
@@ -75,6 +76,7 @@ it('rolls back unmatched data and safely retries with a unique full-name account
     ),
   ).toEqual([{ email: 'verified@example.test', inactive: true }]);
 
+  await db.source.undoLastMigration(); // EchoSync API mode.
   await db.source.undoLastMigration(); // Upcoming shipment access.
   await db.source.undoLastMigration(); // Shipment order details.
   await db.source.undoLastMigration(); // Shipment business fields.

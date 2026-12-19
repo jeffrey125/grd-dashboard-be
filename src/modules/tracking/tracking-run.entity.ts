@@ -26,7 +26,7 @@ export enum TrackingRunStatus {
 }
 
 @Entity('tracking_runs')
-@Check('ck_runs_fetch_mode', "fetch_mode IN ('request', 'browser')")
+@Check('ck_runs_fetch_mode', "fetch_mode IN ('request', 'browser', 'api')")
 @ForeignKey('CarrierEntity', ['carrierId'], ['id'], {
   name: 'fk_runs_carrier',
   onDelete: 'NO ACTION',

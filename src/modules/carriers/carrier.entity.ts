@@ -17,7 +17,10 @@ import { ExternallyIdentifiedEntity } from '@infrastructure/database/entities/ex
   'ck_carriers_disabled_reason',
   "auto_disabled_reason IS NULL OR (auto_disabled_reason = 'session_failures' AND NOT is_active)",
 )
-@Check('ck_carriers_fetch_mode', "fetch_mode IN ('request', 'browser')")
+@Check(
+  'ck_carriers_fetch_mode',
+  "fetch_mode IN ('request', 'browser') OR (code = 'echoship' AND fetch_mode = 'api')",
+)
 @Unique('uq_carriers_code', ['code'])
 @Check('ck_carriers_threshold', 'not_found_pause_threshold >= 2')
 @Check('ck_carriers_interval', 'poll_interval_minutes >= 1')

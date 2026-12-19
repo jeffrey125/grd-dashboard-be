@@ -123,13 +123,31 @@ They do not enforce limits shared with other applications using the same account
 
 ### EchoShip
 
-- V1-014 implements request and browser modes, selected by `carriers.fetch_mode`
-  through the Carrier API (`fetchMode`). Request is the default; browser is a
-  manually selected backup. No environment selector or automatic fallback.
+- Select `api`, `request` or `browser` using `carriers.fetch_mode` through the
+  Carrier API (`fetchMode`). Request remains the default. There is no environment
+  selector or automatic fallback.
+- **API mode** uses the [EchoSync Shipper API](https://echo-api.redocly.app/shipper-api/overview).
+  The worker uses `ECHOSYNC_USERNAME` (ENumber) and `ECHOSYNC_API_KEY` for HTTP
+  Basic authentication over HTTPS at `restapi.echo.com`. No portal login or cookies.
+  For each eight-digit Echo Load ID, call `GET /v2/shipments/{id}/status` then
+  `GET /v2/shipments/{id}/tracking`. Each call is paced separately and bounded to 30 seconds and 4 MiB.
+  No redirects or retries. Check the returned ID on both JSON responses.
+- Always take the API status from `ShipmentStatus`. The latest activity by
+  `TimeStamp` supplies additional detail from `Note`. For simultaneous activities,
+  prefer a `Type` matching the status after whitespace and case normalization.
+  If the remaining types or notes disagree, omit the activity and keep the
+  shipment result. The usual merge preserves previously known detail.
+  Preserve the source
+  calendar day for actual `PickUpDate` and `DeliveryDate`. An undelivered estimate
+  uses `EstimatedDeliveryDate` from status, then tracking. Ignore year-one dates
+  and requested dates. No partial results. HTTP errors including 400/404 never
+  establish absence. HTTP 401/403 stop reads and count once per run under
+  [monitoring safeguards](monitoring-safeguards.md#session-lifecycle).
+- **Request and browser modes** automate the EchoShip portal as described below.
 - Capture the chosen mode on the run at execution start. Changes affect the next
   run. Queued/historical runs have null mode until started. Manual and scheduled
   work follow the same transport/session policy.
-- Configure `ECHOSHIP_URL`, `ECHOSHIP_USERNAME`, `ECHOSHIP_PASSWORD`; optional
+- For portal modes configure `ECHOSHIP_URL`, `ECHOSHIP_USERNAME`, `ECHOSHIP_PASSWORD`; optional
   `ECHOSHIP_BROWSER_EXECUTABLE_PATH` selects a system Chromium installation.
   The origin is restricted to `https://echoship.com`. Enabled-worker validation
   remains lazy; the API and disabled EchoShip do not require credentials.
@@ -142,7 +160,7 @@ They do not enforce limits shared with other applications using the same account
   Partial/malformed searches and detail/tracking failures are technical failures.
   Request searches are capped at ten 100-result pages; browser partial-page
   absence remains unconfirmed. HTTP 400/404 is not treated as proof of absence.
-- Use the detail and tracking APIs as authoritative in both modes. Status/detail
+- Use the detail and tracking APIs as authoritative in both portal modes. Status/detail
   use descending modified date, then descending created date. Browser mode maps
   JSON responses naturally observed during navigation and does not issue separate
   Axios requests. DOM or location-history text cannot override API values.
@@ -211,8 +229,8 @@ The additional labels In Route, On the Way, Loaded on Delivery Vehicle and
 Picked Up were verified in stored production observations. UPS also describes
 [On the Way as movement before final delivery](https://www.ups.com/ca/en/support/tracking-support/where-is-my-package/understanding-tracking-status).
 
-EchoShip retains its existing latest-tracking-event precedence, using detail status
-only for a valid empty tracking array. Unknown or missing statuses, incomplete
+EchoShip portal modes use the latest tracking event, falling back to detail status
+only for a valid empty tracking array. API mode uses `ShipmentStatus` for reversals. Unknown or missing statuses, incomplete
 delivery dates, lookup failures and not-found results do not revoke delivery.
 Other known dates keep the existing preservation behavior. A reversal inserts a
 new immutable snapshot and allows normal monitoring even when follow-up is due;

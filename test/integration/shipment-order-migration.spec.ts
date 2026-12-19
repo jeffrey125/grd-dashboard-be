@@ -6,13 +6,20 @@ let db: Awaited<ReturnType<typeof shipmentDatabase>>;
 beforeAll(async () => {
   db = await shipmentDatabase();
   // This suite targets the historical shipment-order migration, not later additions.
-  await db.source.undoLastMigration();
+  await db.source.undoLastMigration(); // EchoSync API mode.
+  await db.source.undoLastMigration(); // Upcoming shipment access.
   const accessMigration = db.source.migrations.findIndex(
     (migration) =>
       migration.constructor.name === 'UpcomingShipmentAccess1794873600000',
   );
   expect(accessMigration).toBeGreaterThanOrEqual(0);
   db.source.migrations.splice(accessMigration, 1);
+  const apiMigration = db.source.migrations.findIndex(
+    (migration) =>
+      migration.constructor.name === 'EchoSyncApiMode1797724800000',
+  );
+  expect(apiMigration).toBeGreaterThanOrEqual(0);
+  db.source.migrations.splice(apiMigration, 1);
 });
 afterAll(async () => {
   await db?.close();

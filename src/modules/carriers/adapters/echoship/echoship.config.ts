@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { EchoShipFailure } from './echoship.failure.js';
 
+const apiSchema = z.object({
+  ECHOSYNC_USERNAME: z.string().regex(/^E[0-9]+$/),
+  ECHOSYNC_API_KEY: z
+    .string()
+    .min(1)
+    .refine((value) => !!value.trim() && !/[\r\n]/.test(value)),
+});
+
 const schema = z.object({
   ECHOSHIP_URL: z.url().refine((value) => {
     const url = new URL(value);
@@ -28,6 +36,18 @@ export class EchoShipConfiguration {
   constructor(
     private readonly environment: Record<string, string | undefined>,
   ) {}
+
+  readApi() {
+    const parsed = apiSchema.safeParse(this.environment);
+
+    if (!parsed.success)
+      throw new EchoShipFailure('ECHOSHIP_CONFIGURATION_INVALID', false);
+
+    return {
+      username: parsed.data.ECHOSYNC_USERNAME,
+      password: parsed.data.ECHOSYNC_API_KEY,
+    };
+  }
 
   read() {
     const parsed = schema.safeParse(this.environment);

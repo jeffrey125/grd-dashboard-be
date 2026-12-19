@@ -111,6 +111,8 @@ function start(
     // Do not inherit developer credentials or other application configuration.
     env: {
       PATH: process.env.PATH,
+      ECHOSYNC_USERNAME: '',
+      ECHOSYNC_API_KEY: '',
       ECHOSHIP_URL: '',
       ECHOSHIP_USERNAME: '',
       ECHOSHIP_PASSWORD: '',
