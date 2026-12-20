@@ -30,6 +30,8 @@ function fixture() {
     ECHOSHIP_URL: 'https://example.test/#tracking',
     ECHOSHIP_USERNAME: 'fixture-user',
     ECHOSHIP_PASSWORD: 'literal $VALUE # spaces',
+    ECHOSYNC_USERNAME: 'E12345',
+    ECHOSYNC_API_KEY: 'fixture literal $VALUE # spaces',
     FFE_URL: 'https://example.test',
     FFE_USERNAME: 'fixture-user',
     FFE_PASSWORD: 'fixture-password',
@@ -82,7 +84,7 @@ test('uploads exact values via stdin to fixed production target without exposing
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line));
-    assert.equal(records.length, 10);
+    assert.equal(records.length, Object.keys(f.values).length);
     for (const [key, value] of Object.entries(f.values)) {
       const record = records.find((record) => record.args[2] === key);
       assert.deepEqual(record.args, [
@@ -113,6 +115,8 @@ test('dry run and invalid files never upload', () => {
       f.content + '\nUNKNOWN=fixture',
       f.content.replace('UPS_CLIENT_ID=', 'MISSING='),
       f.content + '\nAUTH_SECRET=short',
+      f.content + '\nECHOSYNC_USERNAME=',
+      f.content + '\nECHOSYNC_API_KEY=',
     ]) {
       writeFileSync(f.file, content);
       assert.notEqual(f.run().status, 0);
@@ -128,7 +132,7 @@ test('optional tokens upload only when populated and failed uploads suppress CLI
   try {
     writeFileSync(
       f.file,
-      f.content +
+      f.content.replace(/^ECHOSYNC_.*\n/gm, '') +
         '\nDIGITALOCEAN_ACCESS_TOKEN=fixture-token\nGHCR_CREDENTIALS=',
     );
     assert.equal(f.run().status, 0);

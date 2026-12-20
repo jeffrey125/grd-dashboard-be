@@ -155,6 +155,16 @@ workers:
         scope: RUN_TIME
         type: SECRET
         value: ${ECHOSHIP_PASSWORD}
+      - key: ECHOSYNC_USERNAME
+        scope: RUN_TIME
+        type: SECRET
+        value: |2-
+          ${ECHOSYNC_USERNAME}
+      - key: ECHOSYNC_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: |2-
+          ${ECHOSYNC_API_KEY}
       - key: FFE_URL
         scope: RUN_TIME
         type: SECRET

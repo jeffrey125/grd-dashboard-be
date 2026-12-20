@@ -17,7 +17,8 @@ const required = [
   'FFE_USERNAME',
   'FFE_PASSWORD',
 ];
-const optional = ['DIGITALOCEAN_ACCESS_TOKEN', 'GHCR_CREDENTIALS'];
+const echoSync = ['ECHOSYNC_USERNAME', 'ECHOSYNC_API_KEY'] as const;
+const optional = ['DIGITALOCEAN_ACCESS_TOKEN', 'GHCR_CREDENTIALS', ...echoSync];
 
 function fail(message: string): never {
   console.error(message);
@@ -74,6 +75,14 @@ for (const key of required) {
 if (values.AUTH_SECRET.length < 32)
   fail('AUTH_SECRET must contain at least 32 characters.');
 
+if (
+  echoSync.some((key) => values[key]?.trim()) &&
+  echoSync.some((key) => !values[key]?.trim())
+)
+  fail(
+    'Supply both ECHOSYNC_USERNAME and ECHOSYNC_API_KEY. No secrets uploaded.',
+  );
+
 const selected = allowed.filter((key) => values[key]?.trim());
 
 for (const key of selected) {
@@ -84,7 +93,7 @@ for (const key of selected) {
 console.log(`Target: ${repository} / ${environment}`);
 console.log(`Settings: ${selected.join(', ')}`);
 console.log(
-  'Blank or absent optional tokens retain their existing GitHub values.',
+  'Blank or absent optional settings retain their existing GitHub values.',
 );
 
 if (dryRun) {
