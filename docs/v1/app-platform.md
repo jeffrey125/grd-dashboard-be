@@ -47,6 +47,7 @@ restriction to `main` and keep any environment approval rules explicit.
 | Production secret   | `AUTH_SECRET`                                            | Backend only; retain the current value if preserving existing sessions is intended. Minimum 32 characters.                            |
 | Production secrets  | `UPS_CLIENT_ID`, `UPS_CLIENT_SECRET`                     | Production UPS credentials. The spec selects production explicitly.                                                                   |
 | Production secrets  | `ECHOSHIP_URL`, `ECHOSHIP_USERNAME`, `ECHOSHIP_PASSWORD` | Existing EchoShip tracking configuration.                                                                                             |
+| Production secrets  | `ECHOSYNC_USERNAME`, `ECHOSYNC_API_KEY`                  | EchoSync ENumber and API key. The production deploy requires both and injects them only into the tracking worker at runtime.          |
 | Production secrets  | `FFE_URL`, `FFE_USERNAME`, `FFE_PASSWORD`                | Existing FFE tracking configuration.                                                                                                  |
 
 Do not paste credentials into tickets, chat, committed files or build arguments.
@@ -61,7 +62,10 @@ The default source is `.env.production` in the repository root; use `--file PATH
 for another file. This local file is excluded from Git and Docker builds. Keep
 its permissions at `0600` and never paste its contents into logs or chat.
 
-Include the nine authentication/carrier secret names in the table above.
+Include the existing authentication and carrier settings. To sync EchoSync
+credentials, include both `ECHOSYNC_USERNAME` and `ECHOSYNC_API_KEY`. Omit both
+to retain the existing GitHub values. The production deployment checks for both
+before updating App Platform.
 Use `AUTH_SECRET` (the LAN Compose environment calls its source `GRD_AUTH_SECRET`).
 Quote values containing spaces or `#`. The script uses Node's built-in dotenv
 parser, does not expand shell expressions, and sends each value to GitHub CLI

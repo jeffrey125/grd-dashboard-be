@@ -204,14 +204,21 @@ jobs:
           ECHOSHIP_URL: ${{ secrets.ECHOSHIP_URL }}
           ECHOSHIP_USERNAME: ${{ secrets.ECHOSHIP_USERNAME }}
           ECHOSHIP_PASSWORD: ${{ secrets.ECHOSHIP_PASSWORD }}
+          ECHOSYNC_USERNAME: ${{ secrets.ECHOSYNC_USERNAME }}
+          ECHOSYNC_API_KEY: ${{ secrets.ECHOSYNC_API_KEY }}
           FFE_URL: ${{ secrets.FFE_URL }}
           FFE_USERNAME: ${{ secrets.FFE_USERNAME }}
           FFE_PASSWORD: ${{ secrets.FFE_PASSWORD }}
         run: |
           set -euo pipefail
-          for key in DIGITALOCEAN_ACCESS_TOKEN GHCR_CREDENTIALS DIGITALOCEAN_PROJECT_ID AUTH_SECRET AIRTABLE_TOKEN UPS_CLIENT_ID UPS_CLIENT_SECRET ECHOSHIP_URL ECHOSHIP_USERNAME ECHOSHIP_PASSWORD FFE_URL FFE_USERNAME FFE_PASSWORD; do
+          for key in DIGITALOCEAN_ACCESS_TOKEN GHCR_CREDENTIALS DIGITALOCEAN_PROJECT_ID AUTH_SECRET AIRTABLE_TOKEN UPS_CLIENT_ID UPS_CLIENT_SECRET ECHOSHIP_URL ECHOSHIP_USERNAME ECHOSHIP_PASSWORD ECHOSYNC_USERNAME ECHOSYNC_API_KEY FFE_URL FFE_USERNAME FFE_PASSWORD; do
             [[ -n "${!key}" ]] || { echo "::error::Missing production setting: $key"; exit 1; }
           done
+          if [[ ! "$ECHOSYNC_USERNAME" =~ ^E[0-9]+$ || ! "$ECHOSYNC_API_KEY" =~ [^[:space:]] ||
+                "$ECHOSYNC_API_KEY" == *$'\r'* || "$ECHOSYNC_API_KEY" == *$'\n'* ]]; then
+            echo '::error::Invalid EchoSync credentials. Provide an ENumber and a single-line API key.'
+            exit 1
+          fi
       - name: Deploy the verified digest and wait for completion
         id: deploy
         if: steps.release.outputs.current == 'true'
@@ -226,6 +233,8 @@ jobs:
           ECHOSHIP_URL: ${{ secrets.ECHOSHIP_URL }}
           ECHOSHIP_USERNAME: ${{ secrets.ECHOSHIP_USERNAME }}
           ECHOSHIP_PASSWORD: ${{ secrets.ECHOSHIP_PASSWORD }}
+          ECHOSYNC_USERNAME: ${{ secrets.ECHOSYNC_USERNAME }}
+          ECHOSYNC_API_KEY: ${{ secrets.ECHOSYNC_API_KEY }}
           FFE_URL: ${{ secrets.FFE_URL }}
           FFE_USERNAME: ${{ secrets.FFE_USERNAME }}
           FFE_PASSWORD: ${{ secrets.FFE_PASSWORD }}
